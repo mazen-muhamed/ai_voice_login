@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: login_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-login_service_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123}
+    volumes:
+      - login_pgdata:/var/lib/postgresql/data
+    networks:
+      - voice_ai_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-login_service_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  login_service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: login_service
+    init: true
+    env_file:
+      - .env.docker
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - voice_ai_net
+
+volumes:
+  login_pgdata:
+
+networks:
+  voice_ai_net:
+    external: true
